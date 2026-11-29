@@ -1,0 +1,44 @@
+{
+  "verified_date": "2026-11-29",
+  "typecheck": "passed",
+  "handler_tests_passed": 28,
+  "entrypoints_checked": [
+    "register-store",
+    "create-employee",
+    "send-expiration-alerts",
+    "purge-store"
+  ],
+  "test_scope": "HTTP mocks; owner and system-role checks; lifecycle; Storage scope; Auth deletion verification; lease resumption; previous registration and FCM cases",
+  "deployment_parity": "passed",
+  "hosted_supabase_tested_by_agent": false,
+  "previous_record": {
+    "verified_date": "2026-11-26",
+    "typecheck": "passed",
+    "handler_tests_passed": 14,
+    "entrypoints_checked": [
+      "register-store",
+      "create-employee",
+      "send-expiration-alerts"
+    ],
+    "test_scope": "HTTP mocks; exact multiline Arabic payload, high priority, bounded concurrency, OAuth/lease and invalid token handling",
+    "deployment_parity": "passed",
+    "hosted_supabase_tested_by_agent": false,
+    "prior_1_8_deployment_and_receipt_reported_by_user": true,
+    "worker_source_changed_since_confirmed_1_8": false,
+    "previous_record": {
+      "verified_date": "2026-11-23",
+      "change": "Unconditional Deno.serve(handler) in all three dashboard entrypoints",
+      "typecheck": "passed",
+      "handler_tests_passed": 11,
+      "entrypoints_checked": [
+        "register-store",
+        "create-employee",
+        "send-expiration-alerts"
+      ],
+      "entrypoint_test_scope": "Deno.serve registration captured during module import; no network listener or hosted deployment",
+      "deployment_parity": "passed",
+      "hosted_supabase_tested": false,
+      "flutter_or_sql_changed": false
+    }
+  }
+}

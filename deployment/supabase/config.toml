@@ -1,0 +1,16 @@
+project_id = "smart-stock-local"
+
+# Public registration creates a pending request only; handler validates/rate-limits it.
+[functions.register-store]
+verify_jwt = false
+
+[functions.create-employee]
+verify_jwt = true
+
+# Handler resolves the user with Auth and every phase rechecks the platform role.
+[functions.purge-store]
+verify_jwt = true
+
+# Server-to-server request authenticated by a dedicated random secret, checked in handler.
+[functions.send-expiration-alerts]
+verify_jwt = false

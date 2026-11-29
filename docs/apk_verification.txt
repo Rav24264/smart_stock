@@ -1,0 +1,7 @@
+Release 1.9.0+15; com.smartstock.smart_stock; ARM64
+Signature v2; same certificate c8f2472070fb6c6c1ca4e4c64ce2a93f1d49d430de4ba2e3a114892908b6e600
+SHA256 ff7eb4c810ff6f3748a595524b71d3e12536bab684aa579eb4aa1fc65d4dc6c9
+Bytes 41103232
+Analysis clean; 153 Flutter; 1 integration; 28 Edge; 283 PostgreSQL local
+Manual deployment required: SQL 1.9; purge-store; create-employee; APK
+No production administrative operation or phone acceptance by agent
