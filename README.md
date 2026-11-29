@@ -1,6 +1,6 @@
 # Smart Stock
 
-تطبيق Android عربي لإدارة منتجات السوبرماركت ودفعات المخزون والصلاحية والمبيعات بالباركود، مع صلاحيات موظفين وتقارير وتنبيهات. مبني باستخدام Flutter وMaterial 3 وRiverpod وGoRouter وSupabase وFirebase وSQLite. البيانات فعلية من المستخدم والخدمات؛ لا يوجد وضع تجريبي ببيانات مختلقة.
+تتطبيق Android عربي لإدارة منتجات السوبرماركت ودفعات المخزون والصلاحية والمبيعات بالباركود، مع صلاحيات موظفين وتقارير وتنبيهات. مبني باستخدام Flutter وMaterial 3 وRiverpod وGoRouter وSupabase وFirebase وSQLite. البيانات فعلية من المستخدم والخدمات؛ لا يوجد وضع تجريبي ببيانات مختلقة.
 
 ابدأ بـ[دليل النشر العربي](deployment/START_HERE_AR.md)، ثم [قائمة الإعدادات](deployment/CONFIGURATION_CHECKLIST_AR.md) و[ترتيب النشر](deployment/DEPLOYMENT_ORDER_AR.md). اقرأ [القيود والتحقق غير المكتمل](docs/KNOWN_LIMITATIONS.md) قبل تشغيل متجر حقيقي.
 
