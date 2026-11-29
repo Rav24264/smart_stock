@@ -66,7 +66,7 @@ Deno.test("worker drains several claims with at most five concurrent high priori
       return response({ access_token: "local-oauth-not-real" });
     }
     if (p.endsWith("/enqueue_expiration_alerts")) return response(160);
-    if (p.endsWith("/claim_deliveries")) {
+    if (p.endsWith("/claim_notification_deliveries")) {
       claims++;
       const limit = JSON.parse(String(init?.body)).p_limit;
       assert(limit <= 25, "claim too large");
@@ -154,7 +154,7 @@ Deno.test("unregistered token is recorded as failed and removed through fenced c
     const p = path(input);
     if (p === "/token") return response({ access_token: "local-oauth" });
     if (p.endsWith("/enqueue_expiration_alerts")) return response(1);
-    if (p.endsWith("/claim_deliveries")) {
+    if (p.endsWith("/claim_notification_deliveries")) {
       if (claimed) return response([]);
       claimed = true;
       return response([{
@@ -189,6 +189,52 @@ Deno.test("unregistered token is recorded as failed and removed through fenced c
       res.status === 200 && body.failed === 1 && body.sent === 0 && removed,
       "invalid device was not handled correctly",
     );
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+Deno.test("stock events use independent channel and route without losing detailed text", async () => {
+  const original = globalThis.fetch;
+  let claimed = false;
+  let sent = false;
+  globalThis.fetch = async (input, init) => {
+    const p = path(input);
+    if (p === "/token") return response({ access_token: "local-oauth" });
+    if (p.endsWith("/enqueue_expiration_alerts")) return response(1);
+    if (p.endsWith("/claim_notification_deliveries")) {
+      if (claimed) return response([]);
+      claimed = true;
+      return response([{
+        delivery_id: "s",
+        alert_id: "stock-event",
+        attempt: 1,
+        token: "local-device",
+        kind: "low_stock",
+        title: "انخفاض المخزون: حليب",
+        body: "الكمية المتاحة للبيع: 4 وحدات",
+      }]);
+    }
+    if (p.endsWith("/messages:send")) {
+      const m = JSON.parse(String(init?.body)).message;
+      assert(
+        m.android.notification.channel_id === "stock",
+        "stock channel missing",
+      );
+      assert(
+        m.data.route === "/alerts?type=stock" && m.data.kind === "low_stock",
+        "wrong stock route",
+      );
+      assert(m.notification.body.includes("4 وحدات"), "quantity lost");
+      sent = true;
+      return response({ name: "accepted" });
+    }
+    if (p.endsWith("/finish_delivery")) return response(null);
+    throw new Error("Unexpected request");
+  };
+  try {
+    const r = await handler(request());
+    assert(r.status === 200 && sent, "stock notification not sent");
   } finally {
     globalThis.fetch = original;
   }

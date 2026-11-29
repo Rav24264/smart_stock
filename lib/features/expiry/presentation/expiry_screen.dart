@@ -251,28 +251,6 @@ class _ExpiryEntryFormState extends State<ExpiryEntryForm> {
                 maxLength: 4000,
                 decoration: const InputDecoration(labelText: 'ملاحظات الدفعة'),
               ),
-              ExpansionTile(
-                title: const Text('معلومات الصنف ومحتوياته'),
-                subtitle: const Text(
-                  'تُسجّل من العبوة؛ قراءة الباركود لا تستنتج المكونات',
-                ),
-                children: [
-                  for (final d in details.entries)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: TextFormField(
-                        controller: d.value,
-                        maxLength: 4000,
-                        maxLines: d.key == 'ingredients' || d.key == 'nutrition'
-                            ? 3
-                            : 1,
-                        decoration: InputDecoration(
-                          labelText: productDetailLabels[d.key],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
             ],
           ),
         ),

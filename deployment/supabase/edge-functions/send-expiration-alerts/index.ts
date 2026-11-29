@@ -96,9 +96,12 @@ export async function handler(req: Request): Promise<Response> {
     // At most 100 attempts, 25 per claim and five concurrent requests.
     // Stop claiming after 20s; already claimed work finishes before responding.
     while (claimed < 100 && Date.now() - started < 20000) {
-      const { data: jobs, error } = await db.rpc("claim_deliveries", {
-        p_limit: Math.min(25, 100 - claimed),
-      });
+      const { data: jobs, error } = await db.rpc(
+        "claim_notification_deliveries",
+        {
+          p_limit: Math.min(25, 100 - claimed),
+        },
+      );
       if (error) throw error;
       if (!jobs?.length) break;
       claimed += jobs.length;
@@ -125,13 +128,21 @@ export async function handler(req: Request): Promise<Response> {
                     message: {
                       token: job.token,
                       notification: { title: job.title, body: job.body },
-                      data: { route: "/alerts", alert_id: job.alert_id },
+                      data: {
+                        route: job.kind && job.kind !== "expiry"
+                          ? "/alerts?type=stock"
+                          : "/alerts",
+                        alert_id: job.alert_id,
+                        kind: job.kind ?? "expiry",
+                      },
                       android: {
                         priority: "HIGH",
                         ttl: "3600s",
                         collapse_key: job.alert_id,
                         notification: {
-                          channel_id: "expiry",
+                          channel_id: job.kind && job.kind !== "expiry"
+                            ? "stock"
+                            : "expiry",
                           tag: job.alert_id,
                         },
                       },

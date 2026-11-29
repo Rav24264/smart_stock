@@ -212,7 +212,10 @@ exec((root/'tools/currency_database_checks.py').read_text(encoding='utf-8'))
 exec((root/'tools/record_actions_database_checks.py').read_text(encoding='utf-8'))
 exec((root/'tools/notification_database_checks.py').read_text(encoding='utf-8'))
 exec((root/'tools/detailed_notification_database_checks.py').read_text(encoding='utf-8'))
+pre_stock_database=database+'_stock_from18'
+sql('create database '+pre_stock_database+' template '+pre_store_details_database,db='postgres')
 exec((root/'tools/store_control_database_checks.py').read_text(encoding='utf-8'))
+exec((root/'tools/stock_notification_database_checks.py').read_text(encoding='utf-8'))
 report={'database':database,'passed':passed,'count':len(passed),'scope':'PostgreSQL 17 local with Auth/Storage/pg_net/Cron shims; no hosted database, FCM delivery or Android scheduling verification'}
 (root/'docs/database_test_results.json').write_text(json.dumps(report,indent=2,ensure_ascii=False),encoding='utf-8')
 print(f'{len(passed)} checks passed. Disposable database retained: {database}')

@@ -53,6 +53,10 @@ for filename,content in [('20261129000000_store_isolation.sql',isolation),('2026
 upgrade19="-- Existing project after 1.8/1.8.1. No store is deleted by this upgrade.\nBEGIN;\nDO $guard_store_control$ BEGIN\nif to_regclass('public.store_purge_jobs') is not null then raise exception 'Update 1.9 already applied. Do not repeat.';end if;\nif to_regclass('public.notification_dispatch_state') is null then raise exception 'Apply UPGRADE_TO_1_8.sql first.';end if;\nEND $guard_store_control$;\n"
 upgrade19+="DO $install_message_details$ BEGIN\nif to_regprocedure('public.expiry_notification_message(text,date,date)') is null then\n"+detailed+"\nend if;END $install_message_details$;\n"+isolation+'\n'+control+'\nCOMMIT;\n'
 (sql.parent/'UPGRADE_TO_1_9.sql').write_text(upgrade19,encoding='utf-8')
+stock_alerts=(sql/'21_stock_notifications.sql').read_text(encoding='utf-8')
+upgrade110="-- Existing database after 1.9. No prices or stock quantities are changed.\nBEGIN;\nDO $guard_stock_alerts$ BEGIN\nif to_regprocedure('public.claim_notification_deliveries(integer)') is not null then raise exception 'Update 1.10 already applied. Do not repeat.';end if;\nif to_regclass('public.notification_dispatch_state') is null then raise exception 'Apply UPGRADE_TO_1_8.sql first.';end if;\nEND $guard_stock_alerts$;\n"+"DO $install_prior_control$ BEGIN\nif to_regclass('public.store_purge_jobs') is null then\nif to_regprocedure('public.expiry_notification_message(text,date,date)') is null then\n"+detailed+"\nend if;\n"+isolation+'\n'+control+"\nend if;END $install_prior_control$;\n"+stock_alerts+'\nCOMMIT;\n'
+(migrations/'20261129020000_stock_notifications.sql').write_text('BEGIN;\n'+stock_alerts+'\nCOMMIT;\n',encoding='utf-8')
+(sql.parent/'UPGRADE_TO_1_10.sql').write_text(upgrade110,encoding='utf-8')
 for entry in (root / 'supabase/functions').iterdir():
     if entry.is_dir():
         shutil.copytree(entry, sql.parent / 'edge-functions' / entry.name, dirs_exist_ok=True)

@@ -348,34 +348,20 @@ class _OrganizedProductPageState extends ConsumerState<OrganizedProductPage> {
           ),
           const SizedBox(height: 16),
           if (information) ...[
-            if (product?.description.isNotEmpty == true)
-              SurfaceCard(child: Text(product!.description)),
-            for (final d
-                in (product?.details ?? group?.details ?? <String, String>{})
-                    .entries
-                    .where((e) => e.value.isNotEmpty))
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: SurfaceCard(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        productDetailLabels[d.key] ?? d.key,
-                        style: Theme.of(context).textTheme.labelLarge,
-                      ),
-                      const SizedBox(height: 5),
-                      Text(d.value),
-                    ],
-                  ),
-                ),
+            SurfaceCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('الباركود: ${product?.barcode ?? group?.barcode ?? ''}'),
+                  if (product != null) ...[
+                    const SizedBox(height: 10),
+                    Text('سعر البيع: ${product.price.display}'),
+                    const SizedBox(height: 10),
+                    Text('حد انخفاض المخزون: ${product.minimumStock} وحدات'),
+                  ],
+                ],
               ),
-            if (member.owner && product?.cost?.currency == 'YER')
-              Text('تكلفة الشراء: ${product!.cost!.display}'),
-            if (product?.details.isEmpty != false &&
-                product?.description.isEmpty != false)
-              const EmptyState('لا توجد معلومات إضافية للصنف'),
+            ),
           ] else ...[
             if (entries.isEmpty)
               const EmptyState(

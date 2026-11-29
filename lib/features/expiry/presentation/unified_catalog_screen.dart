@@ -651,15 +651,6 @@ class CatalogProductPage extends ConsumerWidget {
                           padding: const EdgeInsets.only(top: 10),
                           child: Text(group.product.description),
                         ),
-                      for (final d in group.details.entries.where(
-                        (d) => d.value.isNotEmpty,
-                      ))
-                        Padding(
-                          padding: const EdgeInsets.only(top: 10),
-                          child: Text(
-                            '${productDetailLabels[d.key] ?? d.key}: ${d.value}',
-                          ),
-                        ),
                     ],
                   ),
                 ),

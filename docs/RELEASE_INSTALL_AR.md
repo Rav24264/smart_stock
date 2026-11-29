@@ -1,13 +1,13 @@
-# Release 1.9.0 — 2026/11/29
+# Release 1.10.0 — 2026/11/29
 
-الملف: build/releases/SmartStock-1.9.0-release.apk؛ 1.9.0+15؛ com.smartstock.smart_stock؛ Android ARM64؛ 41,103,232 بايت.
+build/releases/SmartStock-1.10.0-release.apk؛ 1.10.0+16؛ com.smartstock.smart_stock؛ Android ARM64؛ 41,037,700 بايت.
 
-SHA-256: ff7eb4c810ff6f3748a595524b71d3e12536bab684aa579eb4aa1fc65d4dc6c9
+SHA-256: e85ef6b3e543f62cc71471d4fdb83c034d3e95c7211f1bc0fcfdf3337e032f44
 
 توقيع v2 بالشهادة السابقة نفسها: c8f2472070fb6c6c1ca4e4c64ce2a93f1d49d430de4ba2e3a114892908b6e600
 
-قبل APK طبّق UPGRADE_TO_1_9.sql، وانشر purge-store وأعد نشر create-employee، حسب deployment/UPDATE_1_9_STORE_CONTROL_AR.md. ثبّت فوق الموجود دون إزالة التطبيق أو مسح بياناته. لا إعادة إعداد Firebase أو Vault أو Cron. يحافظ التحديث على الأسعار والبيانات الحالية؛ الحذف لا يبدأ إلا من مالك النظام بعد كتابة اسم المتجر وتأكيده.
+طبّق UPGRADE_TO_1_10.sql مرة واحدة ثم أعد نشر send-expiration-alerts وفق deployment/UPDATE_1_10_STOCK_ALERTS_AR.md، ثم ثبّت APK فوق الموجود دون حذف التطبيق أو مسح بياناته. الترقية تضيف 1.9 إذا لم يكن موجودًا. لا إعداد جديد لـFirebase أو Vault أو Cron.
 
-نجح التحليل بلا ملاحظات و153 اختبار Flutter وتكامل محلي واحد و28 Edge و283 PostgreSQL. فُحصت هوية APK ورقمه والشهادة والإعدادات العامة وFirebase وCairo واستبعاد الأسرار وصور الاختبارات، وتأكد تضمين شاشة الإدارة وعقود RPC الجديدة. JVM لم يتغير؛ آخر 16 اختبارًا من 1.8.3.
+156 Flutter وتكامل محلي و29 Edge و308 PostgreSQL والتحليل نجحت. تحقق رقم الحزمة والتوقيع وCairo والإعدادات وFirebase واستبعاد الأسرار وملفات الاختبار وإضافة integration_test. تحقق MainActivity الجديد بالبناء، ولم تُعَد آخر 16 اختبار JVM للسياسات والقارئ غير المتغيرين.
 
-لم ينفذ الوكيل تحديثًا أو حذفًا على Supabase الإنتاج ولا تثبيت 1.9 على الهاتف. اختبارات SQL بخدمات بديلة وEdge بطلبات وهمية. راجع قبول متجر اختبار مخصص بعد النشر، دون محو بيانات العميل. السجل السابق محفوظ في previous_release داخل release_install_verification.json.
+لم ينشر الوكيل على Supabase أو يختبر عرض إشعار فعلي لهذه النسخة أو يثبتها على الهاتف. القبول الحقيقي يدوي. السجل السابق في previous_release داخل release_install_verification.json.

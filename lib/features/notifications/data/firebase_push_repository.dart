@@ -9,16 +9,22 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../domain/push_repository.dart';
 
-NotificationDetails expiryNotificationDetails(String? title, String body) =>
-    NotificationDetails(
-      android: AndroidNotificationDetails(
-        'expiry',
-        'تنبيهات الصلاحية',
-        importance: Importance.high,
-        priority: Priority.high,
-        styleInformation: BigTextStyleInformation(body, contentTitle: title),
-      ),
-    );
+NotificationDetails expiryNotificationDetails(
+  String? title,
+  String body, {
+  bool stock = false,
+}) => NotificationDetails(
+  android: AndroidNotificationDetails(
+    stock ? 'stock' : 'expiry',
+    stock ? 'تنبيهات نفاذ المخزون' : 'تنبيهات الصلاحية',
+    importance: Importance.high,
+    priority: Priority.high,
+    styleInformation: BigTextStyleInformation(body, contentTitle: title),
+  ),
+);
+
+String notificationRoute(String? route) =>
+    route == '/alerts?type=stock' ? '/alerts?type=stock' : '/alerts';
 
 @pragma('vm:entry-point')
 Future<void> firebaseBackgroundHandler(RemoteMessage message) async {
@@ -68,7 +74,8 @@ class FirebasePushRepository implements PushRepository {
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('ic_stat_stock'),
       ),
-      onDidReceiveNotificationResponse: (_) => open('/alerts'),
+      onDidReceiveNotificationResponse: (response) =>
+          open(notificationRoute(response.payload)),
     );
     ensureCurrent();
     const channel = AndroidNotificationChannel(
@@ -82,6 +89,18 @@ class FirebasePushRepository implements PushRepository {
           AndroidFlutterLocalNotificationsPlugin
         >()
         ?.createNotificationChannel(channel);
+    await local
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >()
+        ?.createNotificationChannel(
+          const AndroidNotificationChannel(
+            'stock',
+            'تنبيهات نفاذ المخزون',
+            description: 'انخفاض الكمية المتاحة للبيع أو نفادها',
+            importance: Importance.high,
+          ),
+        );
     ensureCurrent();
     final permission = await FirebaseMessaging.instance.requestPermission();
     ensureCurrent();
@@ -93,11 +112,13 @@ class FirebasePushRepository implements PushRepository {
     }
     final allowed = await const MethodChannel('smart_stock/documents')
         .invokeMethod<bool>('pushChannelAllowed');
+    final stockAllowed = await const MethodChannel('smart_stock/documents')
+        .invokeMethod<bool>('pushChannelAllowed', {'channel': 'stock'});
     ensureCurrent();
-    if (allowed != true) {
+    if (allowed != true && stockAllowed != true) {
       return const PushStatus(
         enabled: false,
-        message: 'قناة تنبيهات الصلاحية متوقفة في إعدادات Android. افتح إشعارات التطبيق وفعّل قناة تنبيهات الصلاحية ثم أعد الفحص.',
+        message: 'قنوات التنبيهات متوقفة في إعدادات Android. فعّل تنبيهات الصلاحية أو نفاذ المخزون ثم أعد الفحص.',
       );
     }
     Future<void> save(String value) async {
@@ -169,8 +190,11 @@ class FirebasePushRepository implements PushRepository {
                   notificationDetails: expiryNotificationDetails(
                     n.title,
                     n.body ?? '',
+                    stock:
+                        message.data['kind'] == 'low_stock' ||
+                        message.data['kind'] == 'out_of_stock',
                   ),
-                  payload: '/alerts',
+                  payload: notificationRoute(message.data['route']),
                 )
                 .catchError((Object _, StackTrace _) {
                   if (current()) {
@@ -185,20 +209,26 @@ class FirebasePushRepository implements PushRepository {
     );
     subscriptions.add(
       FirebaseMessaging.onMessageOpenedApp.listen(
-        (_) => open('/alerts'),
+        (message) => open(notificationRoute(message.data['route'])),
         onError: failed,
       ),
     );
     final initial = await FirebaseMessaging.instance.getInitialMessage();
     ensureCurrent();
-    if (initial != null) open('/alerts');
+    if (initial != null) open(notificationRoute(initial.data['route']));
     final launched = await local.getNotificationAppLaunchDetails();
     ensureCurrent();
-    if (launched?.didNotificationLaunchApp == true) open('/alerts');
+    if (launched?.didNotificationLaunchApp == true) {
+      open(notificationRoute(launched?.notificationResponse?.payload));
+    }
     return PushStatus(
       enabled: registeredToken.isNotEmpty,
       message: registeredToken.isEmpty
           ? 'لم يصدر رمز الجهاز. أعد المحاولة.'
+          : allowed != true
+          ? 'تم تسجيل الجهاز. قناة الصلاحية متوقفة؛ تنبيهات المخزون مفعّلة.'
+          : stockAllowed != true
+          ? 'تم تسجيل الجهاز. قناة المخزون متوقفة؛ تنبيهات الصلاحية مفعّلة.'
           : 'تم تسجيل الجهاز. اختبر إشعارًا حقيقيًا للتحقق من وصوله.',
     );
   }

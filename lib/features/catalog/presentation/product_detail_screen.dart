@@ -14,7 +14,6 @@ import '../../../core/widgets/stock_widgets.dart';
 import '../../../core/theme/stock_theme.dart';
 import '../domain/catalog_repository.dart';
 import '../domain/product.dart';
-import '../../expiry/domain/expiry_entry.dart' show productDetailLabels;
 import 'product_form_screen.dart';
 
 class ProductDetailScreen extends ConsumerWidget {
@@ -130,15 +129,6 @@ class ProductDetailScreen extends ConsumerWidget {
                     const SizedBox(height: 12),
                     Text(p.description),
                   ],
-                  for (final d in p.details.entries.where(
-                    (d) => d.value.isNotEmpty,
-                  ))
-                    Padding(
-                      padding: const EdgeInsets.only(top: 10),
-                      child: Text(
-                        '${productDetailLabels[d.key] ?? d.key}: ${d.value}',
-                      ),
-                    ),
                 ],
               ),
             ),

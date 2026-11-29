@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers.dart';
@@ -9,6 +10,9 @@ import '../../records/presentation/record_providers.dart';
 import '../../records/presentation/delete_record.dart';
 
 bool alertIsActive(Map<String, dynamic> a) {
+  if (a['kind'] == 'low_stock' || a['kind'] == 'out_of_stock') {
+    return a['resolved_at'] == null;
+  }
   if (a['expiry_entry_id'] != null) {
     return a['expiry_entries']?['deleted'] == false;
   }
@@ -16,13 +20,15 @@ bool alertIsActive(Map<String, dynamic> a) {
 }
 
 class AlertsScreen extends ConsumerStatefulWidget {
-  const AlertsScreen({super.key});
+  const AlertsScreen({super.key, this.initialStock = false});
+  final bool initialStock;
   @override
   ConsumerState<AlertsScreen> createState() => _AlertsScreenState();
 }
 
 class _AlertsScreenState extends ConsumerState<AlertsScreen> {
   bool activeOnly = true;
+  late bool stock = widget.initialStock;
   @override
   Widget build(BuildContext context) => RefreshIndicator(
     onRefresh: () async {
@@ -33,9 +39,19 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
     child: PageBody(
       children: [
         const SectionHeading(
-          'تنبيهات الصلاحية',
-          subtitle: 'راجع الدفعات التي تحتاج إجراء، ثم احذف التنبيهات التي انتهيت منها.',
+          'التنبيهات',
+          subtitle: 'الصلاحية والمخزون في قسمين واضحين.',
         ),
+        SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(value: false, label: Text('تنبيهات الصلاحية')),
+            ButtonSegment(value: true, label: Text('تنبيهات نفاذ المخزون')),
+          ],
+          selected: {stock},
+          showSelectedIcon: false,
+          onSelectionChanged: (v) => setState(() => stock = v.first),
+        ),
+        const SizedBox(height: 12),
         SegmentedButton<bool>(
           segments: const [
             ButtonSegment(value: true, label: Text('تحتاج مراجعة')),
@@ -48,13 +64,23 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
         const SizedBox(height: 16),
         AsyncPanel(
           value: ref.watch(visibleAlertsProvider),
+          extraFailureAction: stock
+              ? null
+              : TextButton(
+                  onPressed: () => context.go('/alerts-local'),
+                  child: const Text('متابعة الصلاحية المحفوظة على الجهاز'),
+                ),
           retry: () {
             ref.invalidate(alertsProvider);
             ref.invalidate(hiddenRecordsProvider);
           },
           builder: (alerts) {
             final rows = alerts
-                .where((a) => !activeOnly || alertIsActive(a))
+                .where(
+                  (a) =>
+                      ((a['kind'] ?? 'expiry') != 'expiry') == stock &&
+                      (!activeOnly || alertIsActive(a)),
+                )
                 .toList();
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -65,10 +91,11 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
                 ),
                 const SizedBox(height: 12),
                 if (rows.isEmpty)
-                  const EmptyState(
+                  EmptyState(
                     'لا توجد تنبيهات هنا',
-                    subtitle:
-                        'تظهر تنبيهات الدفعات حسب مواعيد الصلاحية المحددة.',
+                    subtitle: stock
+                        ? 'تظهر هنا المنتجات التي بلغت حد انخفاض المخزون أو نفدت كميتها.'
+                        : 'تظهر تنبيهات الدفعات حسب مواعيد الصلاحية المحددة.',
                     icon: Icons.notifications_none_outlined,
                   ),
                 for (final a in rows)
@@ -82,8 +109,10 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const IconTile(
-                                Icons.event_outlined,
+                              IconTile(
+                                stock
+                                    ? Icons.inventory_2_outlined
+                                    : Icons.event_outlined,
                                 color: StockColors.amber,
                                 size: 38,
                               ),
@@ -120,7 +149,11 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
                           Align(
                             alignment: AlignmentDirectional.centerStart,
                             child: StatusBadge(
-                              alertIsActive(a)
+                              stock
+                                  ? (alertIsActive(a)
+                                        ? 'يحتاج إعادة تعبئة'
+                                        : 'انتهت الحالة')
+                                  : alertIsActive(a)
                                   ? a['expiry_entry_id'] != null
                                         ? 'دفعة تحتاج مراجعة'
                                         : 'المتبقي ${a['inventory_batches']?['remaining_quantity']} وحدة'

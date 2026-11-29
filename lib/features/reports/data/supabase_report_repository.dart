@@ -17,7 +17,12 @@ class SupabaseReportRepository implements ReportRepository {
     for (var start = 0; ; start += 500) {
       var query = client.from(table).select(columns).eq('store_id', store);
       if (from != null) {
-        query = query.gte('created_at', from.toUtc().toIso8601String());
+        final date = from.toUtc().toIso8601String();
+        query = table == 'expiration_alerts'
+            ? query.or(
+                'created_at.gte.$date,and(kind.neq.expiry,resolved_at.is.null)',
+              )
+            : query.gte('created_at', date);
       }
       if (to != null) {
         query = query.lt('created_at', to.toUtc().toIso8601String());

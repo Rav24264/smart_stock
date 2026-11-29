@@ -180,8 +180,8 @@ class WorkspaceMore extends ConsumerWidget {
         section('المتابعة', [
           if (m.can('alerts.view'))
             route(
-              'الصلاحية والتنبيهات',
-              'الدفعات التي تحتاج مراجعة',
+              'التنبيهات',
+              'تنبيهات الصلاحية ونفاذ المخزون',
               Icons.notifications_none_outlined,
               '/alerts',
             ),

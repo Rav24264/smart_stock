@@ -1,3 +1,5 @@
+تحديث **1.10.0**: SQL `supabase/UPGRADE_TO_1_10.sql` مرة واحدة، ثم إعادة نشر `send-expiration-alerts` مع Verify JWT معطل، ثم APK فوق الموجود. يضيف SQL تحديث 1.9 تلقائيًا إن كان ناقصًا بعد 1.8. اتبع [UPDATE_1_10_STOCK_ALERTS_AR.md](UPDATE_1_10_STOCK_ALERTS_AR.md). الأدلة السابقة أدناه تاريخية أو للتأسيس.
+
 تحديث إدارة المتاجر **1.9.0**: نفّذ SQL `supabase/UPGRADE_TO_1_9.sql` مرة واحدة، ثم انشر `purge-store` وأعد نشر `create-employee`، ثم ثبّت APK فوق الموجود دون مسح البيانات. اتبع [UPDATE_1_9_STORE_CONTROL_AR.md](UPDATE_1_9_STORE_CONTROL_AR.md). التعليمات الأقدم أدناه تاريخية أو للتأسيس.
 
 تحديث الواجهات **1.8.4**: APK فوق الموجود دون مسح البيانات. لا SQL أو Edge جديد. اتبع [UPDATE_1_8_4_COMPACT_UI_AR.md](UPDATE_1_8_4_COMPACT_UI_AR.md). التعليمات السابقة أدناه تاريخية أو للتأسيس.

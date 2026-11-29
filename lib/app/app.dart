@@ -344,11 +344,20 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, _) =>
                 const CatalogDestination(view: CatalogView.reports),
           ),
+          GoRoute(
+            path: '/alerts-local',
+            builder: (_, _) => const PermissionScreen(
+              permission: 'alerts.view',
+              child: CatalogLauncher(view: CatalogView.alerts),
+            ),
+          ),
           GoRoute(path: '/expiry', redirect: (_, _) => '/products'),
           GoRoute(
             path: '/alerts',
-            builder: (_, _) =>
-                const CatalogDestination(view: CatalogView.alerts),
+            builder: (_, state) => CatalogDestination(
+              view: CatalogView.alerts,
+              stockAlerts: state.uri.queryParameters['type'] == 'stock',
+            ),
           ),
           GoRoute(
             path: '/team',
@@ -379,7 +388,9 @@ class CatalogDestination extends ConsumerWidget {
     super.key,
     required this.view,
     this.filter = ExpiryFilter.all,
+    this.stockAlerts = false,
   });
+  final bool stockAlerts;
   final CatalogView view;
   final ExpiryFilter filter;
   @override
@@ -395,7 +406,9 @@ class CatalogDestination extends ConsumerWidget {
       CatalogView.alerts => 'alerts.view',
       CatalogView.reports => advanced ? null : 'reports.view',
     };
-    final child = advanced
+    final child = view == CatalogView.alerts
+        ? AlertsScreen(key: ValueKey(stockAlerts), initialStock: stockAlerts)
+        : advanced
         ? switch (view) {
             CatalogView.home =>
               member.can('reports.view')
@@ -504,7 +517,7 @@ class AppShell extends ConsumerWidget {
     final selected = found < 0 ? destinations.length - 1 : found;
     final titles = {
       '/reports': 'سجل المبيعات والتقارير',
-      '/alerts': 'الصلاحية والتنبيهات',
+      '/alerts': 'التنبيهات',
       '/team': 'إدارة الموظفين',
       '/settings': 'الإعدادات',
       '/pricing': 'أسعار البيع باليمني',

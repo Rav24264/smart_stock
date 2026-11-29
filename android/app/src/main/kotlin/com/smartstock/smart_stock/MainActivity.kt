@@ -102,7 +102,7 @@ class MainActivity : FlutterActivity() {
                 }
                 "pushChannelAllowed" -> {
                     val manager=getSystemService(android.app.NotificationManager::class.java)
-                    result.success(manager.areNotificationsEnabled() && (Build.VERSION.SDK_INT<26 || manager.getNotificationChannel("expiry")?.importance!=android.app.NotificationManager.IMPORTANCE_NONE))
+                    result.success(manager.areNotificationsEnabled() && (Build.VERSION.SDK_INT<26 || manager.getNotificationChannel(call.argument<String>("channel") ?: "expiry")?.importance!=android.app.NotificationManager.IMPORTANCE_NONE))
                 }
                 "notificationPermission" -> result.success(getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled())
                 else -> result.notImplemented()

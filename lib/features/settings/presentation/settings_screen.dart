@@ -93,7 +93,7 @@ class SettingsScreen extends ConsumerWidget {
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('تنبيهات على الهاتف'),
-              subtitle: const Text('إشعارات قرب انتهاء الصلاحية'),
+              subtitle: const Text('إشعارات الصلاحية وانخفاض المخزون'),
               value: settings.pushEnabled,
               onChanged: ref.watch(actionProvider).isLoading
                   ? null

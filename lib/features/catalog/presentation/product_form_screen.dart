@@ -4,7 +4,6 @@ import '../../../core/widgets/stock_app_bar.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../../core/providers.dart';
 import '../../../core/domain/money.dart';
@@ -14,7 +13,6 @@ import '../../../core/widgets/async_panel.dart';
 import '../../../core/widgets/stock_widgets.dart';
 import '../../../core/widgets/barcode_screen.dart';
 import '../domain/product.dart';
-import '../../expiry/domain/expiry_entry.dart' show productDetailLabels;
 
 class ProductFormScreen extends ConsumerStatefulWidget {
   const ProductFormScreen({super.key, this.product});
@@ -25,18 +23,9 @@ class ProductFormScreen extends ConsumerStatefulWidget {
 
 class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   final form = GlobalKey<FormState>();
-  late final TextEditingController name,
-      barcode,
-      price,
-      cost,
-      minimum,
-      category,
-      description;
-  late final Map<String, TextEditingController> details;
-  XFile? image;
+  late final TextEditingController name, barcode, price, minimum;
   bool currencyReady = false;
   String? currency, error;
-  String costCurrency = 'SAR';
   @override
   void initState() {
     super.initState();
@@ -44,14 +33,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     name = TextEditingController(text: p?.name);
     barcode = TextEditingController(text: p?.barcode);
     price = TextEditingController();
-    cost = TextEditingController(text: p?.cost?.decimal);
     minimum = TextEditingController(text: '${p?.minimumStock ?? 5}');
-    category = TextEditingController(text: p?.category);
-    description = TextEditingController(text: p?.description);
-    details = {
-      for (final k in productDetailLabels.keys)
-        k: TextEditingController(text: p?.details[k]),
-    };
     Future.microtask(loadCurrency);
   }
 
@@ -62,8 +44,6 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
       setState(() {
         currency = 'YER';
         currencyReady = s.currency == 'YER' && s.currencyRevision > 0;
-        costCurrency = 'YER';
-        if (widget.product?.cost?.currency != 'YER') cost.clear();
         price.text = widget.product?.pricedFor('YER') == true
             ? widget.product!.price.decimal
             : '';
@@ -76,16 +56,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
 
   @override
   void dispose() {
-    for (final c in [
-      name,
-      barcode,
-      price,
-      cost,
-      minimum,
-      category,
-      description,
-      ...details.values,
-    ]) {
+    for (final c in [name, barcode, price, minimum]) {
       c.dispose();
     }
     super.dispose();
@@ -105,17 +76,14 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     if (currency == null || !currencyReady || !form.currentState!.validate()) {
       return;
     }
-    final m = ref.read(memberProvider).requireValue!;
+    final m = ref.read(memberProvider).value;
+    if (m == null ||
+        !m.can(widget.product == null ? 'products.add' : 'products.edit')) {
+      setState(() => error = 'تغيّرت جلسة الحساب أو الصلاحية. أعد فتح المنتج.');
+      return;
+    }
     final ok = await runAction(context, ref, () async {
       final repo = ref.read(catalogRepositoryProvider);
-      var path = widget.product?.imagePath;
-      if (image != null) {
-        path = await repo.uploadImage(
-          m.storeId,
-          await image!.readAsBytes(),
-          image!.name.split('.').last,
-        );
-      }
       final selling = price.text.trim().isEmpty
           ? widget.product!.price
           : Money.parse(price.text, currency: currency!);
@@ -125,21 +93,16 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
           barcode: barcode.text,
           name: name.text,
           price: selling,
-          cost: cost.text.trim().isEmpty
-              ? widget.product?.cost
-              : Money.parse(cost.text, currency: 'YER'),
+          cost: widget.product?.cost,
           minimumStock: parseWholeQuantity(minimum.text)!,
-          category: category.text,
-          description: description.text,
+          category: widget.product?.category ?? '',
+          description: widget.product?.description ?? '',
           status: widget.product?.status ?? 'active',
-          imagePath: path,
+          imagePath: widget.product?.imagePath,
           confirmPrice:
               price.text.trim().isNotEmpty ||
               widget.product?.priceConfirmed == true,
-          details: {
-            for (final d in details.entries)
-              if (d.value.text.trim().isNotEmpty) d.key: d.value.text.trim(),
-          },
+          details: widget.product?.details,
         ),
         product: widget.product?.id,
       );
@@ -170,12 +133,21 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
           onPressed:
               currency == null ||
                   !currencyReady ||
-                  ref.watch(actionProvider).isLoading
+                  ref.watch(actionProvider).isLoading ||
+                  ref
+                          .watch(memberProvider)
+                          .value
+                          ?.can(
+                            widget.product == null
+                                ? 'products.add'
+                                : 'products.edit',
+                          ) !=
+                      true
               ? null
               : save,
           icon: const Icon(Icons.check),
           label: Text(
-            ref.watch(actionProvider).isLoading ? 'جارٍ الحفم' : 'حفظ المنتج',
+            ref.watch(actionProvider).isLoading ? 'جارٍ الحفظ' : 'حفظ المنتج',
           ),
         ),
       ),
@@ -256,100 +228,17 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 validator: validatePrice,
               ),
               const SizedBox(height: 20),
-              ExpansionTile(
-                tilePadding: EdgeInsets.zero,
-                title: const Text('تفاصيل إضافية'),
-                subtitle: const Text(
-                  'صورة، تكلفة شراء، تصنيف، ومعلومات العبوة',
+              TextFormField(
+                controller: minimum,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'التنبيه عند انخفاض المخزون إلى',
+                  helperText: 'يصلك تنبيه عند بلوغ هذا العدد أو أقل، وتنبيه آخر عند نفاد المخزون.',
+                  helperMaxLines: 3,
                 ),
-                childrenPadding: const EdgeInsets.only(top: 12),
-                children: [
-                  Row(
-                    children: [
-                      ProductThumb(url: widget.product?.imageUrl, size: 56),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () async {
-                            final picked = await ImagePicker().pickImage(
-                              source: ImageSource.gallery,
-                              maxWidth: 1400,
-                              imageQuality: 85,
-                            );
-                            if (picked != null && mounted) {
-                              setState(() => image = picked);
-                            }
-                          },
-                          icon: const Icon(Icons.image_outlined),
-                          label: Text(
-                            image == null ? 'اختيار صورة' : 'تم اختيار صورة',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: cost,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    decoration: InputDecoration(
-                      labelText: 'تكلفة الشراء (اختياري)',
-                      suffixText: 'ر.ي',
-                    ),
-                    validator: (v) {
-                      if (v?.trim().isEmpty != false) return null;
-                      try {
-                        Money.parse(v!, currency: costCurrency);
-                        return null;
-                      } catch (_) {
-                        return 'أدخل تكلفة صحيحة';
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: minimum,
-                    keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'التنبيه عند انخفاض الكمية إلى',
-                    ),
-                    validator: (v) => (parseWholeQuantity(v ?? '') ?? -1) < 0
-                        ? 'أدخل عددًا صحيحًا'
-                        : null,
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: category,
-                    decoration: const InputDecoration(
-                      labelText: 'التصنيف (اختياري)',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: description,
-                    maxLines: 3,
-                    decoration: const InputDecoration(
-                      labelText: 'وصف المنتج (اختياري)',
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  for (final d in details.entries)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: TextFormField(
-                        controller: d.value,
-                        maxLength: 4000,
-                        maxLines: d.key == 'ingredients' || d.key == 'nutrition'
-                            ? 3
-                            : 1,
-                        decoration: InputDecoration(
-                          labelText: productDetailLabels[d.key],
-                        ),
-                      ),
-                    ),
-                ],
+                validator: (v) => (parseWholeQuantity(v ?? '') ?? -1) < 0
+                    ? 'أدخل عددًا صحيحًا'
+                    : null,
               ),
             ],
           ),
